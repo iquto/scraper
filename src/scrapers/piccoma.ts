@@ -2,13 +2,34 @@ import { NonRetryableError } from '@crawlee/playwright';
 import { z } from 'zod';
 import { defineScraper } from '../core/scraper.ts';
 
-const START_URL = 'https://piccoma.com/web/ranking/K/P/0';
 const TOP_COUNT = 50;
 
-/** Piccoma's daily popularity ranking for every manga genre. */
+/** Ranking genre IDs and names in the order of the site's genre menu, which `--list` and `--only` number from 1. */
+const GENRES = [
+    [0, '総合'],
+    [2, 'ファンタジー'],
+    [1, '恋愛'],
+    [5, 'アクション'],
+    [3, 'ドラマ'],
+    [7, 'ホラー・ミステリー'],
+    [9, '裏社会・アングラ'],
+    [6, 'スポーツ'],
+    [10, 'グルメ'],
+    [4, '日常'],
+    [16, '雑誌'],
+    [13, 'TL'],
+    [14, 'BL'],
+] as const;
+
+/** Piccoma's daily popularity ranking for the selected manga genres. */
 export const piccoma = defineScraper({
     name: 'piccoma',
-    start: [{ url: START_URL, label: 'LIST' }],
+    start: GENRES.map(([id, genre]) => ({
+        name: genre,
+        url: `https://piccoma.com/web/ranking/K/P/${id}`,
+        label: 'LIST' as const,
+        userData: { genre },
+    })),
     item: z.object({
         genre: z.string().min(1),
         rank: z.number().int().min(1).max(TOP_COUNT),
@@ -23,16 +44,17 @@ export const piccoma = defineScraper({
         requestHandlerTimeoutSecs: 60,
     },
     routes: {
-        async LIST({ page, request, emit, enqueueLinks }) {
+        async LIST({ page, request, emit }) {
+            const genre: string = request.userData.genre;
             const cards = page.locator('.PCM-productRanking .PCM-productTile > ul > li');
             await cards.first().waitFor({ state: 'attached' });
 
-            const { genre, items } = await page.evaluate((limit) => {
+            const { active, items } = await page.evaluate((limit) => {
                 const nodes = Array.from(
                     document.querySelectorAll('.PCM-productRanking .PCM-productTile > ul > li'),
                 ).slice(0, limit);
                 return {
-                    genre: document.querySelector('#js_genreMenuList .PCM-stt_active a')?.textContent?.trim() ?? '',
+                    active: document.querySelector('#js_genreMenuList .PCM-stt_active a')?.textContent?.trim(),
                     items: nodes.map((node) => ({
                         rank: Number(node.querySelector('.PCM-rankingProduct_rankNum')?.textContent?.trim()),
                         title: node.querySelector('.PCM-rankingProduct_title')?.textContent?.trim() ?? '',
@@ -42,14 +64,14 @@ export const piccoma = defineScraper({
                 };
             }, TOP_COUNT);
 
+            // A renumbered genre ID would otherwise label one genre's ranking with another's name.
+            if (active !== genre) {
+                throw new NonRetryableError(`Expected genre ${genre} at ${request.loadedUrl}, found ${active ?? 'none'}`);
+            }
             if (items.length !== TOP_COUNT || items.some((item, index) => item.rank !== index + 1)) {
                 throw new NonRetryableError(`Expected ranks 1-${TOP_COUNT} at ${request.loadedUrl}, got ${items.length} items`);
             }
             await emit(items.map((item) => ({ ...item, genre })));
-
-            if (request.url === START_URL) {
-                await enqueueLinks({ selector: '#js_genreMenuList a[href^="/web/ranking/K/P/"]', label: 'LIST' });
-            }
         },
     },
 });

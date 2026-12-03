@@ -2,8 +2,11 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { Configuration, createPlaywrightRouter, NonRetryableError, PlaywrightCrawler } from '@crawlee/playwright';
 import { z } from 'zod';
 import type { Context, Item, Scraper } from './scraper.ts';
+import { select } from './select.ts';
 
 export interface CrawlOptions {
+    /** 1-based selection of the scraper's entry points, e.g. `1-5,8`; all of them when omitted. */
+    only?: string;
     /** Stop after this many requests. */
     maxRequests?: number;
     /** Continue the previous run's request queue and dataset instead of starting clean. */
@@ -22,6 +25,8 @@ export async function crawl<T extends Item>(scraper: Scraper<T>, options: CrawlO
     const { name, block = [] } = scraper;
     const out = options.out ?? `output/${name}.json`;
     const items = z.array(scraper.item);
+    // Resolved before the browser launches, so an invalid selection fails fast.
+    const start = (options.only ? select(scraper.start, options.only) : scraper.start).map(({ name: _, ...request }) => request);
 
     const router = createPlaywrightRouter<Context<T>>();
     for (const [label, handler] of Object.entries(scraper.routes)) router.addHandler(label, handler);
@@ -63,7 +68,7 @@ export async function crawl<T extends Item>(scraper: Scraper<T>, options: CrawlO
         requestHandler: router,
     });
 
-    const stats = await crawler.run(scraper.start);
+    const stats = await crawler.run(start);
     const exported = await crawler.exportData(out);
     return { stats, items: exported.length, out };
 }
