@@ -1,0 +1,5 @@
+- Maximize the quality of your design and implementation, always keeping in mind the ultimate goal: creating a highly practical, production-ready tool for professional artists
+- Write code that makes the overall implementation fast, efficient, compact, and highly maintainable.
+- Design logical and efficient namespaces, hierarchies, modules, and functions to ensure clear readability for human experts.
+- Ignore backward compatibility since it's still in development, and always focus on the best, most optimal implementation.
+- Use rtk/serena/codegraph to make coding efficient
