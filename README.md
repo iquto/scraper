@@ -11,7 +11,14 @@ npm run scrape -- quotes --out output/quotes.csv
 npm run scrape -- quotes --max-requests 3   # cap the crawl while developing
 npm run scrape -- quotes --resume           # continue an interrupted run
 npm run scrape -- quotes --headed           # watch the browser; needs `npx playwright install chromium`
+npm run scrape -- piccoma                   # all manga genres, top 50 each → output/piccoma.json
+npm run scrape -- piccoma --list            # number the genres: 1 総合, 2 ファンタジー, … 13 BL
+npm run scrape -- piccoma --only 1-3,6,13   # only those genres
 ```
+
+`--list` numbers a scraper's entry points and `--only` picks them by number, as single numbers and inclusive ranges separated by commas. An invalid selection fails before the browser starts.
+
+The Piccoma scraper crawls the genres of the ranking page's genre menu, numbered in menu order, and fails a page whose active genre differs from the expected one. It requests pages one at a time and waits a random 8–12 seconds before every request, including retries. Each output item contains the genre, rank, title, author, and product URL.
 
 The process exits non-zero when any request failed.
 

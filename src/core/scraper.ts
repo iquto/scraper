@@ -23,18 +23,30 @@ export type Tuning = Pick<
     | 'requestHandlerTimeoutSecs'
 >;
 
+/** An entry point, routed to the handler of its label. */
+export interface Start<Label extends string = string> {
+    url: string;
+    label: Label;
+    /** Shown by `--list`, which numbers entry points for `--only`. */
+    name?: string;
+    /** Handed to the handler as `request.userData`. */
+    userData?: Record<string, unknown>;
+}
+
 /** Everything site-specific about one scraping job. */
 export interface Scraper<T extends Item = Item, Label extends string = string> {
     /** Identifier used on the CLI and for the storage and output paths. */
     name: string;
-    /** Entry points, each routed to the handler of its label. */
-    start: { url: string; label: NoInfer<Label> }[];
+    /** Entry points; `--only` selects a subset of them by their 1-based position. */
+    start: Start<NoInfer<Label>>[];
     /** Shape of one scraped item; every emitted item is validated against it. */
     item: z.ZodType<T>;
     /** One handler per request label. */
     routes: Record<Label, Handler<T>>;
     /** Extra URL substrings to block on top of the default static assets, e.g. analytics hosts. */
     block?: string[];
+    /** Random delay before every page request, including retries. */
+    requestDelaySecs?: { min: number; max: number };
     tuning?: Tuning;
 }
 
