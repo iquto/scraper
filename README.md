@@ -11,7 +11,10 @@ npm run scrape -- quotes --out output/quotes.csv
 npm run scrape -- quotes --max-requests 3   # cap the crawl while developing
 npm run scrape -- quotes --resume           # continue an interrupted run
 npm run scrape -- quotes --headed           # watch the browser; needs `npx playwright install chromium`
+npm run scrape -- piccoma                   # all manga genres, top 50 each → output/piccoma.json
 ```
+
+The Piccoma scraper discovers every genre from the ranking page. It requests pages one at a time and waits a random 8–12 seconds before every request, including retries. Each output item contains the genre, rank, title, author, and product URL.
 
 The process exits non-zero when any request failed.
 

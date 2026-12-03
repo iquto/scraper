@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Configuration, createPlaywrightRouter, NonRetryableError, PlaywrightCrawler } from '@crawlee/playwright';
 import { z } from 'zod';
 import type { Context, Item, Scraper } from './scraper.ts';
@@ -39,6 +40,10 @@ export async function crawl<T extends Item>(scraper: Scraper<T>, options: CrawlO
         launchContext: { launchOptions: { args: ['--blink-settings=imagesEnabled=false'] } },
         preNavigationHooks: [
             async ({ blockRequests, gotoOptions }) => {
+                if (scraper.requestDelaySecs) {
+                    const { min, max } = scraper.requestDelaySecs;
+                    await sleep((min + Math.random() * (max - min)) * 1000);
+                }
                 // Blocked at the network layer over CDP, which keeps the HTTP cache usable unlike `page.route`.
                 await blockRequests({ extraUrlPatterns: [...BLOCKED, ...block] });
                 // Handlers wait for the elements they need, so do not wait for the full page load.

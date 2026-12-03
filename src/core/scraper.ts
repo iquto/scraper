@@ -35,6 +35,8 @@ export interface Scraper<T extends Item = Item, Label extends string = string> {
     routes: Record<Label, Handler<T>>;
     /** Extra URL substrings to block on top of the default static assets, e.g. analytics hosts. */
     block?: string[];
+    /** Random delay before every page request, including retries. */
+    requestDelaySecs?: { min: number; max: number };
     tuning?: Tuning;
 }
 
